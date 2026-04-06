@@ -1,0 +1,2987 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADVANCE | Panel de Control</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        @import url('https://fonts.cdnfonts.com/css/century-gothic');
+        
+        :root {
+            --gold: #D4AF37;
+            --dark-navy: #0A1929;
+            --navy: #132F4C;
+            --light-navy: #1E3A5F;
+            --cream: #F8F6F0;
+            --white: #FFFFFF;
+            --gray: #8B9299;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--dark-navy);
+            color: var(--cream);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        .bg-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(212, 175, 55, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(212, 175, 55, 0.05) 0%, transparent 50%),
+                linear-gradient(135deg, #0A1929 0%, #132F4C 100%);
+            z-index: -1;
+            animation: bgShift 20s ease infinite;
+        }
+
+        @keyframes bgShift {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.95; }
+        }
+
+        .grain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><filter id="noiseFilter"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noiseFilter)" opacity="0.03"/></svg>');
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 40px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 60px;
+            padding-bottom: 30px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+            animation: slideDown 0.8s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .logo {
+            font-family: 'Century Gothic', 'CenturyGothic', 'AppleGothic', sans-serif;
+            font-size: 42px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--gold) 0%, #F4E4C1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .time-display {
+            font-size: 14px;
+            color: var(--gray);
+            font-weight: 300;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, var(--gold) 0%, #C9A434 100%);
+            color: var(--dark-navy);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 20px rgba(212, 175, 55, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 30px rgba(212, 175, 55, 0.5);
+        }
+
+        .action-btn:active {
+            transform: translateY(0);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--light-navy) 0%, var(--navy) 100%);
+            color: var(--gold);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            box-shadow: 0 4px 20px rgba(19, 47, 76, 0.3);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 6px 30px rgba(19, 47, 76, 0.5);
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 50px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(30, 58, 95, 0.4) 0%, rgba(19, 47, 76, 0.4) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            border-radius: 16px;
+            padding: 32px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: fadeInUp 0.6s ease-out backwards;
+        }
+
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        .stat-card:nth-child(4) { animation-delay: 0.4s; }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.05) 0%, transparent 100%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(212, 175, 55, 0.3);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+
+        .stat-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+            display: block;
+            filter: grayscale(20%);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--gray);
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 48px;
+            font-weight: 600;
+            color: var(--gold);
+            line-height: 1;
+            margin-bottom: 16px;
+            font-family: 'Century Gothic', 'CenturyGothic', 'AppleGothic', sans-serif;
+        }
+
+        .stat-change {
+            font-size: 14px;
+            color: var(--success);
+            font-weight: 500;
+        }
+
+        .stat-change.negative {
+            color: var(--danger);
+        }
+
+        /* Advisors Section */
+        .advisors-section {
+            margin-bottom: 50px;
+            animation: fadeInUp 0.6s ease-out 0.5s backwards;
+        }
+
+        .section-title {
+            font-family: 'Century Gothic', 'CenturyGothic', 'AppleGothic', sans-serif;
+            font-size: 32px;
+            font-weight: 600;
+            color: var(--cream);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 40px;
+            background: linear-gradient(180deg, var(--gold) 0%, transparent 100%);
+            border-radius: 2px;
+        }
+
+        .advisors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+        }
+
+        .advisor-card {
+            background: linear-gradient(135deg, rgba(30, 58, 95, 0.5) 0%, rgba(19, 47, 76, 0.5) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.15);
+            border-radius: 20px;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .advisor-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.1) 0%, transparent 70%);
+            transform: scale(0);
+            transition: transform 0.6s ease;
+        }
+
+        .advisor-card:hover::after {
+            transform: scale(1);
+        }
+
+        .advisor-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(212, 175, 55, 0.4);
+            box-shadow: 0 25px 70px rgba(212, 175, 55, 0.15);
+        }
+
+        .advisor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 30px;
+        }
+
+        .advisor-info h3 {
+            font-family: 'Century Gothic', 'CenturyGothic', 'AppleGothic', sans-serif;
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--cream);
+            margin-bottom: 8px;
+        }
+
+        .advisor-phone {
+            font-size: 15px;
+            color: var(--gray);
+            font-weight: 400;
+            letter-spacing: 0.5px;
+        }
+
+        .advisor-badge {
+            background: linear-gradient(135deg, var(--gold) 0%, #C9A434 100%);
+            color: var(--dark-navy);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .advisor-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            padding-top: 30px;
+            border-top: 1px solid rgba(212, 175, 55, 0.1);
+        }
+
+        .advisor-stat {
+            text-align: center;
+        }
+
+        .advisor-stat-value {
+            font-size: 36px;
+            font-weight: 600;
+            color: var(--gold);
+            font-family: 'Century Gothic', 'CenturyGothic', 'AppleGothic', sans-serif;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .advisor-stat-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--gray);
+        }
+
+        /* Charts Section */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(550px, 1fr));
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+
+        .chart-card {
+            background: linear-gradient(135deg, rgba(30, 58, 95, 0.4) 0%, rgba(19, 47, 76, 0.4) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            border-radius: 20px;
+            padding: 40px;
+            transition: all 0.4s ease;
+            animation: fadeInUp 0.6s ease-out backwards;
+        }
+
+        .chart-card:nth-child(1) { animation-delay: 0.6s; }
+        .chart-card:nth-child(2) { animation-delay: 0.7s; }
+        .chart-card:nth-child(3) { animation-delay: 0.8s; }
+        .chart-card:nth-child(4) { animation-delay: 0.9s; }
+
+        .chart-card:hover {
+            border-color: rgba(212, 175, 55, 0.25);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .chart-card h2 {
+            font-family: 'Century Gothic', 'CenturyGothic', 'AppleGothic', sans-serif;
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--cream);
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.15);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 320px;
+        }
+
+        /* Table Section */
+        .table-card {
+            background: linear-gradient(135deg, rgba(30, 58, 95, 0.4) 0%, rgba(19, 47, 76, 0.4) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 50px;
+            animation: fadeInUp 0.6s ease-out 1s backwards;
+            overflow-x: auto;
+        }
+
+        .table-card h2 {
+            font-family: 'Century Gothic', 'CenturyGothic', 'AppleGothic', sans-serif;
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--cream);
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 6px;
+            min-width: 900px;
+        }
+
+        thead th {
+            text-align: left;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--gray);
+            font-weight: 600;
+            padding: 0 10px 12px 10px;
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            background: rgba(30, 58, 95, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        tbody tr:hover {
+            background: rgba(30, 58, 95, 0.5);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        tbody td {
+            padding: 12px 10px;
+            color: var(--cream);
+            font-size: 13px;
+            border-top: 1px solid rgba(212, 175, 55, 0.05);
+            border-bottom: 1px solid rgba(212, 175, 55, 0.05);
+            vertical-align: middle;
+        }
+
+        tbody td:first-child {
+            border-left: 1px solid rgba(212, 175, 55, 0.05);
+            border-top-left-radius: 10px;
+            border-bottom-left-radius: 10px;
+        }
+
+        tbody td:last-child {
+            border-right: 1px solid rgba(212, 175, 55, 0.05);
+            border-top-right-radius: 10px;
+            border-bottom-right-radius: 10px;
+        }
+
+        .client-name {
+            font-weight: 600;
+            color: var(--gold);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .badge.active {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60A5FA;
+            border: 1px solid rgba(96, 165, 250, 0.3);
+        }
+
+        .badge.completed {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34D399;
+            border: 1px solid rgba(52, 211, 153, 0.3);
+        }
+
+        .badge.scheduled {
+            background: rgba(245, 158, 11, 0.2);
+            color: #FBBF24;
+            border: 1px solid rgba(251, 191, 36, 0.3);
+        }
+
+        .badge.cancelled {
+            background: rgba(239, 68, 68, 0.2);
+            color: #F87171;
+            border: 1px solid rgba(248, 113, 113, 0.3);
+        }
+
+        .badge.confirmed {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34D399;
+            border: 1px solid rgba(52, 211, 153, 0.3);
+        }
+
+        .badge.abandoned {
+            background: rgba(107, 114, 128, 0.2);
+            color: #9CA3AF;
+            border: 1px solid rgba(156, 163, 175, 0.3);
+        }
+
+        /* Loading Animation */
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: var(--gray);
+            font-size: 16px;
+        }
+
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s steps(3, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+
+            .stats-grid,
+            .advisors-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .logo {
+                font-size: 32px;
+            }
+
+            .stat-value {
+                font-size: 36px;
+            }
+        }
+
+        /* Pulse Animation for Live Data */
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        .live-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            margin-left: 10px;
+            animation: pulse 2s ease-in-out infinite;
+            box-shadow: 0 0 10px var(--success);
+        }
+
+        /* ============================================
+           LOGIN SCREEN
+        ============================================ */
+        #loginScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background:
+                radial-gradient(circle at 20% 50%, rgba(212,175,55,0.04) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(212,175,55,0.06) 0%, transparent 50%),
+                linear-gradient(135deg, #0A1929 0%, #132F4C 100%);
+        }
+
+        .login-card {
+            background: linear-gradient(135deg, rgba(30,58,95,0.6) 0%, rgba(19,47,76,0.6) 100%);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(212,175,55,0.2);
+            border-radius: 24px;
+            padding: 60px 50px;
+            width: 420px;
+            max-width: 95vw;
+            text-align: center;
+            animation: fadeInUp 0.6s ease-out;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+        }
+
+        .login-logo {
+            font-family: 'Century Gothic','CenturyGothic','AppleGothic',sans-serif;
+            font-size: 48px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--gold) 0%, #F4E4C1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 4px;
+            margin-bottom: 8px;
+        }
+
+        .login-subtitle {
+            color: var(--gray);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 40px;
+        }
+
+        .login-form input {
+            width: 100%;
+            background: rgba(10,25,41,0.6);
+            border: 1px solid rgba(212,175,55,0.2);
+            border-radius: 10px;
+            color: var(--cream);
+            font-size: 15px;
+            padding: 16px 20px;
+            margin-bottom: 16px;
+            outline: none;
+            transition: border-color 0.3s ease;
+            font-family: 'Inter', sans-serif;
+            box-sizing: border-box;
+        }
+
+        .login-form input:focus {
+            border-color: rgba(212,175,55,0.6);
+            box-shadow: 0 0 0 3px rgba(212,175,55,0.1);
+        }
+
+        .login-form input::placeholder { color: var(--gray); }
+
+        .login-btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--gold) 0%, #C9A434 100%);
+            color: var(--dark-navy);
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            padding: 16px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+            margin-top: 4px;
+            box-shadow: 0 8px 30px rgba(212,175,55,0.3);
+        }
+
+        .login-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(212,175,55,0.5); }
+        .login-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        .login-error {
+            color: var(--danger);
+            font-size: 13px;
+            margin-top: 12px;
+            min-height: 20px;
+        }
+
+        /* User info in header */
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(30,58,95,0.4);
+            border: 1px solid rgba(212,175,55,0.15);
+            border-radius: 10px;
+            padding: 10px 18px;
+        }
+
+        .user-name {
+            font-size: 14px;
+            color: var(--cream);
+            font-weight: 500;
+        }
+
+        .user-role {
+            font-size: 11px;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .logout-btn {
+            background: transparent;
+            border: 1px solid rgba(212,175,55,0.3);
+            color: var(--gray);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .logout-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+        /* ============================================
+           CALENDAR SECTION
+        ============================================ */
+        .calendar-section {
+            margin-bottom: 50px;
+            animation: fadeInUp 0.6s ease-out 0.55s backwards;
+        }
+
+        .calendar-card {
+            background: linear-gradient(135deg, rgba(30,58,95,0.4) 0%, rgba(19,47,76,0.4) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212,175,55,0.1);
+            border-radius: 20px;
+            padding: 40px;
+        }
+
+        .calendar-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+        }
+
+        .calendar-month-label {
+            font-family: 'Century Gothic','CenturyGothic','AppleGothic',sans-serif;
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--cream);
+            text-transform: capitalize;
+        }
+
+        .cal-nav-btn {
+            background: rgba(212,175,55,0.1);
+            border: 1px solid rgba(212,175,55,0.2);
+            color: var(--gold);
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .cal-nav-btn:hover { background: rgba(212,175,55,0.2); }
+
+        .calendar-legend {
+            display: flex;
+            gap: 20px;
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        .legend-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .cal-day-header {
+            text-align: center;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--gray);
+            padding: 8px 0 12px;
+            font-weight: 600;
+        }
+
+        .cal-day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            border: 1px solid transparent;
+            min-height: 52px;
+            gap: 3px;
+        }
+
+        .cal-day:hover:not(.cal-empty):not(.cal-past) {
+            background: rgba(212,175,55,0.1);
+            border-color: rgba(212,175,55,0.2);
+        }
+
+        .cal-day.cal-empty { cursor: default; }
+
+        .cal-day.cal-today {
+            border-color: rgba(212,175,55,0.5);
+            background: rgba(212,175,55,0.05);
+        }
+
+        .cal-day.cal-past { opacity: 0.4; cursor: default; }
+
+        .cal-day.cal-suspended {
+            background: rgba(239,68,68,0.1);
+            border-color: rgba(239,68,68,0.3);
+        }
+
+        .cal-day.cal-suspended:hover {
+            background: rgba(239,68,68,0.2);
+        }
+
+        .cal-day-num {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--cream);
+            line-height: 1;
+        }
+
+        .cal-day.cal-today .cal-day-num { color: var(--gold); font-weight: 700; }
+        .cal-day.cal-suspended .cal-day-num { color: var(--danger); }
+
+        .cal-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--gold);
+        }
+
+        .cal-dot-count {
+            font-size: 10px;
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        .cal-susp-icon {
+            font-size: 10px;
+            color: var(--danger);
+        }
+
+        /* Calendar Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-card {
+            background: linear-gradient(135deg, #132F4C 0%, #0A1929 100%);
+            border: 1px solid rgba(212,175,55,0.2);
+            border-radius: 20px;
+            padding: 36px;
+            width: 380px;
+            max-width: 90vw;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        .modal-title {
+            font-family: 'Century Gothic','CenturyGothic','AppleGothic',sans-serif;
+            font-size: 20px;
+            color: var(--cream);
+            margin-bottom: 6px;
+        }
+
+        .modal-date {
+            font-size: 13px;
+            color: var(--gold);
+            margin-bottom: 20px;
+            text-transform: capitalize;
+        }
+
+        .modal-appts {
+            background: rgba(10,25,41,0.4);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .modal-appt-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(212,175,55,0.1);
+            font-size: 13px;
+            color: var(--cream);
+        }
+
+        .modal-appt-item:last-child { border-bottom: none; }
+        .modal-appt-time { color: var(--gold); font-weight: 600; }
+
+        .modal-actions { display: flex; gap: 12px; }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .modal-btn-suspend {
+            background: rgba(239,68,68,0.15);
+            color: var(--danger);
+            border: 1px solid rgba(239,68,68,0.3);
+        }
+
+        .modal-btn-suspend:hover { background: rgba(239,68,68,0.3); }
+
+        .modal-btn-reactivate {
+            background: rgba(16,185,129,0.15);
+            color: var(--success);
+            border: 1px solid rgba(16,185,129,0.3);
+        }
+
+        .modal-btn-reactivate:hover { background: rgba(16,185,129,0.3); }
+
+        .modal-btn-close {
+            background: rgba(139,146,153,0.15);
+            color: var(--gray);
+            border: 1px solid rgba(139,146,153,0.2);
+        }
+
+        .modal-btn-close:hover { background: rgba(139,146,153,0.25); }
+
+        /* ============================================
+           FILTERS & SEARCH TOOLBAR
+        ============================================ */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .toolbar input, .toolbar select {
+            background: rgba(10,25,41,0.6);
+            border: 1px solid rgba(212,175,55,0.2);
+            border-radius: 8px;
+            color: var(--cream);
+            font-size: 13px;
+            padding: 8px 14px;
+            outline: none;
+            transition: border-color 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .toolbar input:focus, .toolbar select:focus {
+            border-color: rgba(212,175,55,0.5);
+        }
+
+        .toolbar input::placeholder { color: var(--gray); }
+
+        .toolbar .search-input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .toolbar select {
+            cursor: pointer;
+            min-width: 140px;
+        }
+
+        .toolbar select option {
+            background: #132F4C;
+            color: var(--cream);
+        }
+
+        .toolbar-btn {
+            background: rgba(212,175,55,0.1);
+            border: 1px solid rgba(212,175,55,0.25);
+            color: var(--gold);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .toolbar-btn:hover {
+            background: rgba(212,175,55,0.2);
+            border-color: rgba(212,175,55,0.4);
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .pagination button {
+            background: rgba(212,175,55,0.1);
+            border: 1px solid rgba(212,175,55,0.2);
+            color: var(--gold);
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .pagination button:hover:not(:disabled) {
+            background: rgba(212,175,55,0.25);
+        }
+
+        .pagination button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .pagination button.active {
+            background: var(--gold);
+            color: var(--dark-navy);
+            border-color: var(--gold);
+        }
+
+        .pagination-info {
+            color: var(--gray);
+            font-size: 12px;
+            margin: 0 12px;
+        }
+
+        /* Toast Notifications */
+        #toastContainer {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: linear-gradient(135deg, #132F4C 0%, #0A1929 100%);
+            border: 1px solid rgba(212,175,55,0.3);
+            border-radius: 12px;
+            padding: 16px 24px;
+            min-width: 300px;
+            max-width: 420px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            animation: slideInRight 0.4s ease-out;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toast.success { border-left: 4px solid var(--success); }
+        .toast.error { border-left: 4px solid var(--danger); }
+        .toast.info { border-left: 4px solid #3B82F6; }
+        .toast.warning { border-left: 4px solid var(--warning); }
+
+        .toast-icon { font-size: 20px; }
+        .toast-msg { font-size: 13px; color: var(--cream); flex: 1; }
+        .toast-close {
+            background: none;
+            border: none;
+            color: var(--gray);
+            font-size: 18px;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes fadeOutRight {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+
+        /* Period Stats */
+        .period-stat-change {
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .period-stat-change.positive { color: var(--success); }
+        .period-stat-change.negative { color: var(--danger); }
+        .period-stat-change.neutral { color: var(--gray); }
+
+        /* Appointments Calendar View */
+        .appt-calendar-section {
+            margin-bottom: 50px;
+        }
+
+        .appt-calendar-card {
+            background: linear-gradient(135deg, rgba(30,58,95,0.4) 0%, rgba(19,47,76,0.4) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212,175,55,0.1);
+            border-radius: 20px;
+            padding: 40px;
+        }
+
+        .appt-cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .appt-cal-day {
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            border-radius: 10px;
+            padding: 6px;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .appt-cal-day:hover:not(.cal-empty) {
+            background: rgba(212,175,55,0.05);
+            border-color: rgba(212,175,55,0.15);
+        }
+
+        .appt-cal-day.cal-today {
+            border-color: rgba(212,175,55,0.5);
+            background: rgba(212,175,55,0.05);
+        }
+
+        .appt-cal-day .day-num {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--gray);
+            margin-bottom: 4px;
+        }
+
+        .appt-cal-day.cal-today .day-num { color: var(--gold); }
+
+        .appt-cal-item {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .appt-cal-item.confirmed {
+            background: rgba(16,185,129,0.15);
+            color: #34D399;
+            border-left: 2px solid #10B981;
+        }
+
+        .appt-cal-item.cancelled {
+            background: rgba(239,68,68,0.15);
+            color: #F87171;
+            border-left: 2px solid #EF4444;
+            text-decoration: line-through;
+        }
+
+        .appt-cal-item.scheduled {
+            background: rgba(245,158,11,0.15);
+            color: #FBBF24;
+            border-left: 2px solid #F59E0B;
+        }
+
+        .badge.reset_by_admin, .badge.reset {
+            background: rgba(107, 114, 128, 0.2);
+            color: #9CA3AF;
+            border: 1px solid rgba(156, 163, 175, 0.3);
+        }
+
+        /* Export dropdown */
+        .export-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .export-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: #132F4C;
+            border: 1px solid rgba(212,175,55,0.3);
+            border-radius: 10px;
+            padding: 8px 0;
+            min-width: 180px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            z-index: 100;
+        }
+
+        .export-menu.show { display: block; }
+
+        .export-menu a {
+            display: block;
+            padding: 10px 16px;
+            color: var(--cream);
+            text-decoration: none;
+            font-size: 13px;
+            transition: background 0.2s;
+        }
+
+        .export-menu a:hover {
+            background: rgba(212,175,55,0.1);
+        }
+
+        /* View toggle for appointments */
+        .view-toggle {
+            display: flex;
+            gap: 4px;
+            background: rgba(10,25,41,0.6);
+            border-radius: 8px;
+            padding: 4px;
+            border: 1px solid rgba(212,175,55,0.15);
+        }
+
+        .view-toggle button {
+            background: transparent;
+            border: none;
+            color: var(--gray);
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .view-toggle button.active {
+            background: rgba(212,175,55,0.15);
+            color: var(--gold);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer"></div>
+
+    <!-- ============ PANTALLA DE LOGIN ============ -->
+    <div id="loginScreen">
+        <div class="login-card">
+            <div class="login-logo">ADVANCE</div>
+            <div class="login-subtitle">Panel de Control</div>
+            <form class="login-form" onsubmit="handleLogin(event)">
+                <input type="email" id="loginEmail" placeholder="Correo electrónico" required autocomplete="username">
+                <input type="password" id="loginPassword" placeholder="Contraseña" required autocomplete="current-password">
+                <button class="login-btn" type="submit" id="loginBtn">Ingresar</button>
+            </form>
+            <div class="login-error" id="loginError"></div>
+        </div>
+    </div>
+
+    <!-- ============ DASHBOARD PRINCIPAL ============ -->
+    <div id="mainDashboard" style="display:none">
+    <div class="bg-pattern"></div>
+    <div class="grain"></div>
+
+    <!-- Modal Calendario -->
+    <div id="calModal" class="modal-overlay" style="display:none" onclick="closeCalModal(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-title" id="calModalTitle">Día</div>
+            <div class="modal-date" id="calModalDate"></div>
+            <div class="modal-appts" id="calModalAppts"></div>
+            <div class="modal-actions" id="calModalActions"></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo-section">
+                <div class="logo">ADVANCE</div>
+            </div>
+            <div class="header-actions">
+                <div class="user-info" id="userInfoBox">
+                    <div>
+                        <div class="user-name" id="headerUserName">—</div>
+                        <div class="user-role" id="headerUserRole">—</div>
+                    </div>
+                </div>
+                <button class="action-btn btn-secondary" onclick="sendManualReport()" id="reportBtn" style="display:none">
+                    <span>📧</span> Enviar Reporte
+                </button>
+                <button class="action-btn btn-secondary" onclick="createManualBackup()" id="backupBtn" style="display:none">
+                    <span>💾</span> Crear Backup
+                </button>
+                <div class="time-display" id="currentTime"></div>
+                <button class="action-btn" onclick="loadDashboard()">
+                    <span>↻</span> Actualizar
+                </button>
+                <button class="logout-btn" onclick="handleLogout()">Salir</button>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-icon">💼</span>
+                <div class="stat-label">Total Clientes</div>
+                <div class="stat-value" id="totalConversations">0</div>
+                <div class="stat-change" id="conversationsChange">
+                    <span class="live-indicator"></span> En tiempo real
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-icon">✓</span>
+                <div class="stat-label">Conversiones</div>
+                <div class="stat-value" id="completedConversations">0</div>
+                <div class="stat-change" id="completedChange">+0 esta semana</div>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-icon">📅</span>
+                <div class="stat-label">Citas Agendadas</div>
+                <div class="stat-value" id="totalAppointments">0</div>
+                <div class="stat-change" id="appointmentsChange">+0 esta semana</div>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-icon">📊</span>
+                <div class="stat-label">Tasa de Conversión</div>
+                <div class="stat-value" id="conversionRate">0%</div>
+                <div class="stat-change">Objetivo: 70%</div>
+            </div>
+        </div>
+
+        <!-- Advisors Section -->
+        <div class="advisors-section">
+            <h2 class="section-title">Asesores de Inversión</h2>
+            <div class="advisors-grid">
+                <div class="advisor-card" id="advisorCardFrancisco">
+                    <div class="advisor-header">
+                        <div class="advisor-info">
+                            <h3>Francisco Gil Hernández</h3>
+                            <p class="advisor-phone">+52 55 5419 0463</p>
+                        </div>
+                        <div class="advisor-badge">Senior</div>
+                    </div>
+                    <div class="advisor-stats">
+                        <div class="advisor-stat">
+                            <div class="advisor-stat-value" id="franciscoCitas">0</div>
+                            <div class="advisor-stat-label">Citas Activas</div>
+                        </div>
+                        <div class="advisor-stat">
+                            <div class="advisor-stat-value" id="franciscoClientes">0</div>
+                            <div class="advisor-stat-label">Clientes Totales</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="advisor-card" id="advisorCardPaola">
+                    <div class="advisor-header">
+                        <div class="advisor-info">
+                            <h3>Paola Miranda Baeza</h3>
+                            <p class="advisor-phone">+52 55 6809 1464</p>
+                        </div>
+                        <div class="advisor-badge">Senior</div>
+                    </div>
+                    <div class="advisor-stats">
+                        <div class="advisor-stat">
+                            <div class="advisor-stat-value" id="paolaCitas">0</div>
+                            <div class="advisor-stat-label">Citas Activas</div>
+                        </div>
+                        <div class="advisor-stat">
+                            <div class="advisor-stat-value" id="paolaClientes">0</div>
+                            <div class="advisor-stat-label">Clientes Totales</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Calendario (solo asesores) -->
+        <div class="calendar-section" id="calendarSection" style="display:none">
+            <h2 class="section-title">Mi Calendario</h2>
+            <div class="calendar-card">
+                <div class="calendar-header-row">
+                    <div style="display:flex;align-items:center;gap:16px">
+                        <button class="cal-nav-btn" onclick="calNavigate(-1)">&#8592;</button>
+                        <div class="calendar-month-label" id="calMonthLabel"></div>
+                        <button class="cal-nav-btn" onclick="calNavigate(1)">&#8594;</button>
+                    </div>
+                    <div class="calendar-legend">
+                        <span><span class="legend-dot" style="background:var(--gold)"></span>Citas</span>
+                        <span><span class="legend-dot" style="background:var(--danger)"></span>Día suspendido</span>
+                        <span><span class="legend-dot" style="background:rgba(212,175,55,0.3);border:1px solid var(--gold)"></span>Hoy</span>
+                    </div>
+                </div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h2>Embudo de Conversión</h2>
+                <div class="chart-container">
+                    <canvas id="funnelChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h2>Distribución por Capital</h2>
+                <div class="chart-container">
+                    <canvas id="capitalChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h2>Tendencia Semanal</h2>
+                <div class="chart-container">
+                    <canvas id="dailyChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h2>Horarios de Mayor Actividad</h2>
+                <div class="chart-container">
+                    <canvas id="hourlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advisor Conversion Chart (admin only) -->
+        <div class="chart-card" id="advisorConversionSection" style="display:none;margin-bottom:50px">
+            <h2>Conversión por Asesor</h2>
+            <div class="chart-container">
+                <canvas id="advisorConversionChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Google Calendar Status (admin only) -->
+        <div class="chart-card" id="googleCalendarSection" style="display:none;margin-bottom:20px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+                <h2 style="margin-bottom:0">📅 Google Calendar</h2>
+                <div style="display:flex;gap:8px;align-items:center">
+                    <span id="gcalStatus" style="font-size:14px;padding:4px 12px;border-radius:20px;font-weight:600">Verificando...</span>
+                    <button class="action-btn btn-secondary" id="gcalReconnectBtn" onclick="reconnectGoogleCalendar()" style="display:none;font-size:12px;padding:6px 14px">
+                        <span>🔗</span> Reconectar
+                    </button>
+                    <button class="action-btn btn-secondary" onclick="checkGoogleCalendarStatus()" style="font-size:12px;padding:6px 14px">
+                        <span>🔄</span> Verificar
+                    </button>
+                </div>
+            </div>
+            <div id="gcalDetails" style="margin-top:12px;font-size:13px;color:#aaa"></div>
+        </div>
+
+        <!-- Recent Clients Table -->
+        <div class="table-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:10px">
+                <h2 style="margin-bottom:0">Clientes</h2>
+                <div style="display:flex;gap:8px;align-items:center">
+                    <button class="action-btn btn-secondary" id="deleteSelectedConvBtn" onclick="deleteSelectedConversations()" style="display:none;background:#8B0000;border-color:#8B0000;font-size:12px;padding:6px 14px">
+                        <span>🗑️</span> Eliminar seleccionados (<span id="selectedConvCount">0</span>)
+                    </button>
+                    <div class="export-dropdown" id="exportClientsDropdown">
+                        <button class="toolbar-btn" onclick="toggleExportMenu('exportClientsMenu')">
+                            <span>📥</span> Exportar
+                        </button>
+                        <div class="export-menu" id="exportClientsMenu">
+                            <a href="#" onclick="exportCSV('conversations');return false;">📄 CSV Clientes</a>
+                            <a href="#" onclick="exportCSV('appointments');return false;">📅 CSV Citas</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Filters toolbar -->
+            <div class="toolbar">
+                <input type="text" class="search-input" id="clientSearch" placeholder="Buscar por nombre, teléfono o email..." oninput="filterConversations()">
+                <select id="filterAsesor" onchange="filterConversations()">
+                    <option value="">Todos los asesores</option>
+                    <option value="Francisco Gil Hernández">Francisco</option>
+                    <option value="Paola Miranda Baeza">Paola</option>
+                </select>
+                <select id="filterFeedback" onchange="filterConversations()">
+                    <option value="">Retroalimentación</option>
+                    <option value="cerrado">Cerrado</option>
+                    <option value="pendiente">Pendiente</option>
+                    <option value="no_cerrado">No cerrado</option>
+                    <option value="sin_asignar">Sin asignar</option>
+                </select>
+                <select id="filterTipo" onchange="filterConversations()">
+                    <option value="">Tipo Interés</option>
+                    <option value="Inversión">Inversión</option>
+                    <option value="Crédito">Crédito</option>
+                </select>
+                <select id="filterStatus" onchange="filterConversations()">
+                    <option value="">Todos los estados</option>
+                    <option value="active">Activo</option>
+                    <option value="completed">Completado</option>
+                    <option value="cancelled">Cancelado</option>
+                    <option value="abandoned">Abandonado</option>
+                </select>
+                <input type="date" id="filterDateFrom" onchange="filterConversations()" title="Desde fecha">
+                <input type="date" id="filterDateTo" onchange="filterConversations()" title="Hasta fecha">
+                <button class="toolbar-btn" onclick="clearFilters()" title="Limpiar filtros">✕ Limpiar</button>
+            </div>
+            <table id="conversationsTable">
+                <thead>
+                    <tr>
+                        <th id="checkAllConvTh" style="display:none;width:30px"><input type="checkbox" id="checkAllConvs" onchange="toggleAllConversations(this)"></th>
+                        <th>Cliente</th>
+                        <th>Teléfono</th>
+                        <th>Tel. Contacto</th>
+                        <th>Email</th>
+                        <th>Estado</th>
+                        <th>Asesor</th>
+                        <th>Objetivo</th>
+                        <th>Capital</th>
+                        <th>Tipo Interés</th>
+                        <th>Retroalimentación</th>
+                        <th>Estado</th>
+                        <th>Fecha</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="conversationsBody">
+                    <tr>
+                        <td colspan="14" class="loading">Cargando datos...</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="pagination" id="convPagination"></div>
+        </div>
+
+        <!-- Appointments Table -->
+        <div class="table-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px">
+                <div style="display:flex;align-items:center;gap:16px">
+                    <h2 style="margin-bottom:0">Citas</h2>
+                    <div class="view-toggle">
+                        <button class="active" id="apptViewTable" onclick="setApptView('table')">Tabla</button>
+                        <button id="apptViewCal" onclick="setApptView('calendar')">Calendario</button>
+                    </div>
+                </div>
+                <button class="action-btn btn-secondary" id="deleteSelectedBtn" onclick="deleteSelectedAppointments()" style="display:none;background:#8B0000;border-color:#8B0000;font-size:12px;padding:6px 14px">
+                    <span>🗑️</span> Eliminar seleccionadas (<span id="selectedCount">0</span>)
+                </button>
+            </div>
+            <!-- Table View -->
+            <div id="apptTableView">
+                <table id="appointmentsTable">
+                    <thead>
+                        <tr>
+                            <th id="checkAllTh" style="display:none;width:30px"><input type="checkbox" id="checkAllAppts" onchange="toggleAllAppointments(this)"></th>
+                            <th>Cliente</th>
+                            <th>Teléfono</th>
+                            <th>Asesor</th>
+                            <th>Fecha y Hora</th>
+                            <th>Objetivo</th>
+                            <th>Capital</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="appointmentsBody">
+                        <tr>
+                            <td colspan="8" class="loading">Cargando citas...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Calendar View -->
+            <div id="apptCalendarView" style="display:none">
+                <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+                    <button class="cal-nav-btn" onclick="apptCalNavigate(-1)">&#8592;</button>
+                    <span class="calendar-month-label" id="apptCalMonthLabel"></span>
+                    <button class="cal-nav-btn" onclick="apptCalNavigate(1)">&#8594;</button>
+                </div>
+                <div class="appt-cal-grid" id="apptCalGrid"></div>
+            </div>
+        </div>
+
+        <!-- History Modal -->
+        <div id="historyModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);z-index:1000;overflow-y:auto">
+            <div style="max-width:700px;margin:40px auto;background:#132F4C;border-radius:16px;padding:30px;border:1px solid rgba(212,175,55,.2)">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+                    <h2 style="color:#D4AF37;font-size:18px" id="historyTitle">Historial</h2>
+                    <button onclick="closeHistory()" style="background:none;border:none;color:#8B9299;font-size:24px;cursor:pointer">&times;</button>
+                </div>
+                <div id="historyContent" style="max-height:60vh;overflow-y:auto"></div>
+            </div>
+        </div>
+    </div>
+    </div><!-- fin mainDashboard -->
+
+    <script>
+        // ============================================
+        // ESTADO GLOBAL
+        // ============================================
+        let funnelChart, capitalChart, dailyChart, hourlyChart, advisorConvChart;
+        let currentUser = null;
+        let calYear, calMonth;
+
+        // Pagination & filter state
+        let allConversations = [];
+        let filteredConversations = [];
+        let convPage = 1;
+        const CONV_PER_PAGE = 20;
+
+        // Appointments calendar state
+        let allAppointments = [];
+        let apptCalYear, apptCalMonth;
+        let apptView = 'table';
+
+        // Previous stats for notifications
+        let prevStats = null;
+
+        // ============================================
+        // AUTENTICACIÓN
+        // ============================================
+        function getToken() { return localStorage.getItem('advance_token'); }
+
+        function authHeaders() {
+            return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() };
+        }
+
+        // Sanitizar HTML para prevenir XSS
+        function esc(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        // Traducir status a español
+        function statusEs(status) {
+            const map = {
+                active:'Activo', completed:'Completado', cancelled:'Cancelado',
+                abandoned:'Abandonado', scheduled:'Agendada', confirmed:'Confirmada',
+                reset:'Reiniciado', reset_by_admin:'Reiniciado'
+            };
+            return map[status] || status || '-';
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn');
+            const errEl = document.getElementById('loginError');
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            btn.disabled = true;
+            btn.textContent = 'Ingresando...';
+            errEl.textContent = '';
+
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    errEl.textContent = data.error || 'Credenciales incorrectas';
+                    return;
+                }
+
+                localStorage.setItem('advance_token', data.token);
+                currentUser = data.user;
+                showDashboard();
+            } catch (err) {
+                errEl.textContent = 'Error de conexión. Intenta de nuevo.';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Ingresar';
+            }
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('advance_token');
+            currentUser = null;
+            document.getElementById('mainDashboard').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'flex';
+        }
+
+        function showDashboard() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('mainDashboard').style.display = 'block';
+
+            // Actualizar header con info de usuario
+            document.getElementById('headerUserName').textContent = currentUser.name;
+            document.getElementById('headerUserRole').textContent = currentUser.role === 'admin' ? 'Administrador' : 'Asesor';
+
+            // Mostrar botones solo para admin
+            const isAdmin = currentUser.role === 'admin';
+            document.getElementById('reportBtn').style.display = isAdmin ? '' : 'none';
+            document.getElementById('backupBtn').style.display = isAdmin ? '' : 'none';
+            // cleanupBtn removed — now uses checkboxes in conversations table
+
+            // Mostrar calendario solo para asesores
+            document.getElementById('calendarSection').style.display = isAdmin ? 'none' : '';
+
+            // Mostrar conversión por asesor y Google Calendar solo para admin
+            document.getElementById('advisorConversionSection').style.display = isAdmin ? '' : 'none';
+            document.getElementById('googleCalendarSection').style.display = isAdmin ? '' : 'none';
+            if (isAdmin) checkGoogleCalendarStatus();
+
+            // Ocultar tarjeta del otro asesor (cada asesor solo ve la suya)
+            if (!isAdmin) {
+                const isFrancisco = currentUser.name === 'Francisco Gil Hernández';
+                document.getElementById('advisorCardFrancisco').style.display = isFrancisco ? '' : 'none';
+                document.getElementById('advisorCardPaola').style.display = isFrancisco ? 'none' : '';
+            }
+
+            loadDashboard();
+        }
+
+        // Verificar token al cargar la página
+        window.addEventListener('load', async () => {
+            updateTime();
+            const token = getToken();
+            if (!token) return; // Mostrar login
+
+            try {
+                const res = await fetch('/api/auth/me', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (!res.ok) {
+                    localStorage.removeItem('advance_token');
+                    return;
+                }
+                currentUser = await res.json();
+                showDashboard();
+            } catch (e) {
+                localStorage.removeItem('advance_token');
+            }
+        });
+
+        // ============================================
+        // TIEMPO
+        // ============================================
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent =
+                now.toLocaleDateString('es-MX', {
+                    weekday:'long', year:'numeric', month:'long', day:'numeric',
+                    hour:'2-digit', minute:'2-digit'
+                });
+        }
+        setInterval(updateTime, 60000);
+
+        // ============================================
+        // CARGA DEL DASHBOARD
+        // ============================================
+        async function loadDashboard() {
+            try {
+                const promises = [
+                    loadStats(),
+                    loadConversations(),
+                    loadAppointments(),
+                    loadCharts(),
+                    loadPeriodStats()
+                ];
+                if (currentUser && currentUser.role === 'admin') {
+                    promises.push(loadAdvisorConversion());
+                }
+                await Promise.all(promises);
+                // Recargar calendario si es asesor
+                if (currentUser && currentUser.role === 'advisor') {
+                    if (!calYear) {
+                        const now = new Date();
+                        calYear = now.getFullYear();
+                        calMonth = now.getMonth() + 1;
+                    }
+                    loadCalendar(calYear, calMonth);
+                }
+            } catch (error) {
+                console.error('Error cargando dashboard:', error);
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/stats', { headers: authHeaders() });
+                if (res.status === 401) { handleLogout(); return; }
+                const data = await res.json();
+
+                // Detect changes for notifications
+                if (prevStats) {
+                    if (data.totalAppointments > prevStats.totalAppointments) {
+                        showToast('success', `Nueva cita agendada (total: ${data.totalAppointments})`);
+                    }
+                    if (data.totalConversations > prevStats.totalConversations) {
+                        showToast('info', `Nuevo cliente registrado (total: ${data.totalConversations})`);
+                    }
+                }
+                prevStats = { ...data };
+
+                document.getElementById('totalConversations').textContent = data.totalConversations || 0;
+                document.getElementById('completedConversations').textContent = data.completedConversations || 0;
+                document.getElementById('totalAppointments').textContent = data.totalAppointments || 0;
+                document.getElementById('conversionRate').textContent = (data.conversionRate || 0) + '%';
+            } catch (error) {
+                console.error('Error cargando stats:', error);
+            }
+        }
+
+        async function loadConversations() {
+            try {
+                const res = await fetch('/api/conversations', { headers: authHeaders() });
+                if (res.status === 401) { handleLogout(); return; }
+                allConversations = await res.json();
+                // Parse data on load
+                allConversations.forEach(conv => {
+                    try { conv._data = typeof conv.data === 'string' ? JSON.parse(conv.data) : (conv.data || {}); }
+                    catch { conv._data = {}; }
+                });
+                // No resetear convPage — mantener página actual durante auto-refresh
+                filterAndRender();
+            } catch (error) {
+                console.error('Error cargando conversaciones:', error);
+            }
+        }
+
+        // Filtrar sin resetear página (para auto-refresh)
+        function filterAndRender() {
+            const search = (document.getElementById('clientSearch').value || '').toLowerCase().trim();
+            const asesor = document.getElementById('filterAsesor').value;
+            const feedback = document.getElementById('filterFeedback').value;
+            const tipo = document.getElementById('filterTipo').value;
+            const status = document.getElementById('filterStatus').value;
+            const dateFrom = document.getElementById('filterDateFrom').value;
+            const dateTo = document.getElementById('filterDateTo').value;
+
+            filteredConversations = allConversations.filter(conv => {
+                const d = conv._data;
+                if (search) {
+                    const hay = [d.nombre, conv.phone, d.telefono_contacto, d.email]
+                        .filter(Boolean).join(' ').toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                if (asesor && (d.advisor?.name || '') !== asesor) return false;
+                if (feedback === 'sin_asignar' && d.feedback) return false;
+                if (feedback && feedback !== 'sin_asignar' && d.feedback !== feedback) return false;
+                if (tipo && (d.tipo_interes || '') !== tipo) return false;
+                if (status && conv.status !== status) return false;
+                if (dateFrom && conv.created_at < dateFrom) return false;
+                if (dateTo && conv.created_at > dateTo + 'T23:59:59') return false;
+                return true;
+            });
+
+            // Ajustar página si se quedó fuera de rango
+            const totalPages = Math.max(1, Math.ceil(filteredConversations.length / CONV_PER_PAGE));
+            if (convPage > totalPages) convPage = totalPages;
+
+            renderConversations();
+        }
+
+        function filterConversations() {
+            const search = (document.getElementById('clientSearch').value || '').toLowerCase().trim();
+            const asesor = document.getElementById('filterAsesor').value;
+            const feedback = document.getElementById('filterFeedback').value;
+            const tipo = document.getElementById('filterTipo').value;
+            const status = document.getElementById('filterStatus').value;
+            const dateFrom = document.getElementById('filterDateFrom').value;
+            const dateTo = document.getElementById('filterDateTo').value;
+
+            filteredConversations = allConversations.filter(conv => {
+                const d = conv._data;
+                // Search
+                if (search) {
+                    const hay = [d.nombre, conv.phone, d.telefono_contacto, d.email]
+                        .filter(Boolean).join(' ').toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                // Asesor
+                if (asesor && (d.advisor?.name || '') !== asesor) return false;
+                // Feedback
+                if (feedback === 'sin_asignar' && d.feedback) return false;
+                if (feedback && feedback !== 'sin_asignar' && d.feedback !== feedback) return false;
+                // Tipo interés
+                if (tipo && (d.tipo_interes || '') !== tipo) return false;
+                // Status
+                if (status && conv.status !== status) return false;
+                // Date range
+                if (dateFrom && conv.created_at < dateFrom) return false;
+                if (dateTo && conv.created_at > dateTo + 'T23:59:59') return false;
+                return true;
+            });
+
+            convPage = 1;
+            renderConversations();
+        }
+
+        function clearFilters() {
+            document.getElementById('clientSearch').value = '';
+            document.getElementById('filterAsesor').value = '';
+            document.getElementById('filterFeedback').value = '';
+            document.getElementById('filterTipo').value = '';
+            document.getElementById('filterStatus').value = '';
+            document.getElementById('filterDateFrom').value = '';
+            document.getElementById('filterDateTo').value = '';
+            filterConversations();
+        }
+
+        function renderConversations() {
+            const tbody = document.getElementById('conversationsBody');
+            tbody.innerHTML = '';
+
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            document.getElementById('checkAllConvTh').style.display = isAdmin ? '' : 'none';
+
+            // Guardar selección de checkboxes antes de re-renderizar
+            const prevSelected = new Set(Array.from(document.querySelectorAll('.conv-check:checked')).map(cb => cb.value));
+
+            const cols = isAdmin ? 14 : 13;
+
+            if (filteredConversations.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${cols}" style="text-align:center;color:#8B9299">No hay clientes que coincidan</td></tr>`;
+                renderConvPagination();
+                return;
+            }
+
+            const totalPages = Math.ceil(filteredConversations.length / CONV_PER_PAGE);
+            if (convPage > totalPages) convPage = totalPages;
+            const start = (convPage - 1) * CONV_PER_PAGE;
+            const pageData = filteredConversations.slice(start, start + CONV_PER_PAGE);
+
+            pageData.forEach(conv => {
+                const data = conv._data;
+                const fb = data.feedback || '';
+                const fbColors = { cerrado:'#10B981', pendiente:'#FBBF24', no_cerrado:'#EF4444' };
+                const row = document.createElement('tr');
+                const nombre = esc(data.nombre || 'Sin nombre');
+                row.innerHTML = `
+                    ${isAdmin ? `<td><input type="checkbox" class="conv-check" value="${conv.id}" onchange="updateSelectedConvCount()"></td>` : ''}
+                    <td><span class="client-name">${nombre}</span></td>
+                    <td style="font-size:11px">${esc(conv.phone)}</td>
+                    <td style="font-size:11px">${esc(data.telefono_contacto) || '-'}</td>
+                    <td style="font-size:11px">${esc(data.email) || '-'}</td>
+                    <td>${esc(data.estado) || '-'}</td>
+                    <td>${data.advisor?.name ? esc(data.advisor.name.split(' ').slice(0,2).join(' ')) : '-'}</td>
+                    <td>${data.objetivo ? esc(data.objetivo.substring(0,20)) : '-'}</td>
+                    <td style="font-size:11px">${esc(data.capital) || '-'}</td>
+                    <td>${esc(data.tipo_interes) || '-'}</td>
+                    <td>
+                        <select onchange="updateFeedback(${conv.id}, this.value)" style="background:#1E3A5F;color:${fbColors[fb]||'#F8F6F0'};border:1px solid rgba(212,175,55,.3);border-radius:6px;padding:4px 6px;font-size:10px;cursor:pointer">
+                            <option value="" ${!fb?'selected':''}>Sin asignar</option>
+                            <option value="cerrado" ${fb==='cerrado'?'selected':''} style="color:#10B981">Cerrado</option>
+                            <option value="pendiente" ${fb==='pendiente'?'selected':''} style="color:#FBBF24">Pendiente</option>
+                            <option value="no_cerrado" ${fb==='no_cerrado'?'selected':''} style="color:#EF4444">No cerrado</option>
+                        </select>
+                    </td>
+                    <td><span class="badge ${conv.status}">${statusEs(conv.status)}</span></td>
+                    <td style="font-size:11px">${new Date(conv.created_at).toLocaleDateString('es-MX')}</td>
+                    <td><button onclick="viewHistory(${conv.id}, '${nombre.replace(/'/g,'&#39;')}')" style="background:#D4AF37;color:#0A1929;border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;font-weight:bold">Ver</button></td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            // Restaurar checkboxes seleccionados antes del re-render
+            if (prevSelected.size > 0) {
+                document.querySelectorAll('.conv-check').forEach(cb => {
+                    if (prevSelected.has(cb.value)) cb.checked = true;
+                });
+            }
+            updateSelectedConvCount();
+
+            renderConvPagination();
+        }
+
+        function renderConvPagination() {
+            const container = document.getElementById('convPagination');
+            const total = filteredConversations.length;
+            const totalPages = Math.ceil(total / CONV_PER_PAGE);
+
+            if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+            let html = `<button onclick="goConvPage(${convPage-1})" ${convPage===1?'disabled':''}>&#8592;</button>`;
+
+            const maxButtons = 5;
+            let startP = Math.max(1, convPage - Math.floor(maxButtons/2));
+            let endP = Math.min(totalPages, startP + maxButtons - 1);
+            if (endP - startP < maxButtons - 1) startP = Math.max(1, endP - maxButtons + 1);
+
+            if (startP > 1) html += `<button onclick="goConvPage(1)">1</button><span class="pagination-info">...</span>`;
+
+            for (let i = startP; i <= endP; i++) {
+                html += `<button onclick="goConvPage(${i})" class="${i===convPage?'active':''}">${i}</button>`;
+            }
+
+            if (endP < totalPages) html += `<span class="pagination-info">...</span><button onclick="goConvPage(${totalPages})">${totalPages}</button>`;
+
+            html += `<span class="pagination-info">${total} clientes</span>`;
+            html += `<button onclick="goConvPage(${convPage+1})" ${convPage===totalPages?'disabled':''}>&#8594;</button>`;
+
+            container.innerHTML = html;
+        }
+
+        function goConvPage(page) {
+            convPage = page;
+            renderConversations();
+        }
+
+        async function loadAppointments() {
+            try {
+                const res = await fetch('/api/appointments', { headers: authHeaders() });
+                if (res.status === 401) { handleLogout(); return; }
+                allAppointments = await res.json();
+
+                // Parse data
+                allAppointments.forEach(apt => {
+                    try { apt._data = typeof apt.data === 'string' ? JSON.parse(apt.data) : (apt.data || {}); }
+                    catch { apt._data = {}; }
+                });
+
+                // Contar por asesor
+                let franciscoCitas = 0, franciscoClientes = 0;
+                let paolaCitas = 0, paolaClientes = 0;
+
+                allAppointments.forEach(apt => {
+                    if (apt._data.advisor?.name === 'Francisco Gil Hernández') {
+                        franciscoCitas++; franciscoClientes++;
+                    } else if (apt._data.advisor?.name === 'Paola Miranda Baeza') {
+                        paolaCitas++; paolaClientes++;
+                    }
+                });
+
+                if (currentUser && currentUser.role === 'advisor') {
+                    const myName = currentUser.name;
+                    const myAppts = allAppointments.length;
+                    if (myName === 'Francisco Gil Hernández') {
+                        document.getElementById('franciscoCitas').textContent = myAppts;
+                        document.getElementById('franciscoClientes').textContent = myAppts;
+                        document.getElementById('paolaCitas').textContent = '—';
+                        document.getElementById('paolaClientes').textContent = '—';
+                    } else {
+                        document.getElementById('paolaCitas').textContent = myAppts;
+                        document.getElementById('paolaClientes').textContent = myAppts;
+                        document.getElementById('franciscoCitas').textContent = '—';
+                        document.getElementById('franciscoClientes').textContent = '—';
+                    }
+                } else {
+                    document.getElementById('franciscoCitas').textContent = franciscoCitas;
+                    document.getElementById('franciscoClientes').textContent = franciscoClientes;
+                    document.getElementById('paolaCitas').textContent = paolaCitas;
+                    document.getElementById('paolaClientes').textContent = paolaClientes;
+                }
+
+                renderAppointmentsTable();
+                if (apptView === 'calendar') renderApptCalendar();
+            } catch (error) {
+                console.error('Error cargando citas:', error);
+            }
+        }
+
+        function renderAppointmentsTable() {
+            const tbody = document.getElementById('appointmentsBody');
+            tbody.innerHTML = '';
+
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            document.getElementById('checkAllTh').style.display = isAdmin ? '' : 'none';
+            document.getElementById('deleteSelectedBtn').style.display = 'none';
+
+            if (allAppointments.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${isAdmin?9:8}" style="text-align:center;color:#8B9299">No hay citas agendadas</td></tr>`;
+                return;
+            }
+
+            allAppointments.forEach(apt => {
+                const data = apt._data;
+                const row = document.createElement('tr');
+                if (apt.status === 'cancelled') row.style.opacity = '0.6';
+                row.innerHTML = `
+                    ${isAdmin ? `<td><input type="checkbox" class="apt-check" value="${apt.id}" onchange="updateSelectedCount()"></td>` : ''}
+                    <td><span class="client-name">${esc(data.nombre || apt.client_name || 'Sin nombre')}</span></td>
+                    <td>${esc(apt.phone)}</td>
+                    <td>${esc(data.advisor?.name) || '-'}</td>
+                    <td>${new Date(apt.start_time).toLocaleString('es-MX')}</td>
+                    <td>${esc(data.objetivo) || '-'}</td>
+                    <td>${esc(data.capital) || '-'}</td>
+                    <td><span class="badge ${apt.status}">${statusEs(apt.status)}</span></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // === APPOINTMENT CALENDAR VIEW ===
+        function setApptView(view) {
+            apptView = view;
+            document.getElementById('apptViewTable').classList.toggle('active', view === 'table');
+            document.getElementById('apptViewCal').classList.toggle('active', view === 'calendar');
+            document.getElementById('apptTableView').style.display = view === 'table' ? '' : 'none';
+            document.getElementById('apptCalendarView').style.display = view === 'calendar' ? '' : 'none';
+            if (view === 'calendar') {
+                if (!apptCalYear) {
+                    const now = new Date();
+                    apptCalYear = now.getFullYear();
+                    apptCalMonth = now.getMonth() + 1;
+                }
+                renderApptCalendar();
+            }
+        }
+
+        function apptCalNavigate(delta) {
+            apptCalMonth += delta;
+            if (apptCalMonth > 12) { apptCalMonth = 1; apptCalYear++; }
+            if (apptCalMonth < 1) { apptCalMonth = 12; apptCalYear--; }
+            renderApptCalendar();
+        }
+
+        function renderApptCalendar() {
+            const grid = document.getElementById('apptCalGrid');
+            grid.innerHTML = '';
+
+            const year = apptCalYear, month = apptCalMonth;
+            const label = new Date(year, month-1, 1).toLocaleDateString('es-MX', {month:'long', year:'numeric'});
+            document.getElementById('apptCalMonthLabel').textContent = label;
+
+            // Day headers
+            ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].forEach(d => {
+                const el = document.createElement('div');
+                el.className = 'cal-day-header';
+                el.textContent = d;
+                grid.appendChild(el);
+            });
+
+            const firstDay = new Date(year, month-1, 1).getDay();
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const todayStr = new Date().toLocaleDateString('en-CA', {timeZone:'America/Mexico_City'});
+
+            // Build appointments by date
+            const apptsByDate = {};
+            allAppointments.forEach(apt => {
+                const d = new Date(apt.start_time);
+                const key = d.toLocaleDateString('en-CA', {timeZone:'America/Mexico_City'});
+                if (!apptsByDate[key]) apptsByDate[key] = [];
+                apptsByDate[key].push(apt);
+            });
+
+            // Empty cells
+            for (let i = 0; i < firstDay; i++) {
+                const el = document.createElement('div');
+                el.className = 'appt-cal-day cal-empty';
+                grid.appendChild(el);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                const isToday = dateStr === todayStr;
+                const dayAppts = apptsByDate[dateStr] || [];
+
+                const el = document.createElement('div');
+                el.className = 'appt-cal-day' + (isToday ? ' cal-today' : '');
+
+                let inner = `<span class="day-num">${day}</span>`;
+                dayAppts.slice(0, 3).forEach(apt => {
+                    const hora = new Date(apt.start_time).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Mexico_City'});
+                    const nombre = (apt._data.nombre || apt.client_name || '-').split(' ')[0];
+                    inner += `<div class="appt-cal-item ${apt.status}">${hora} ${nombre}</div>`;
+                });
+                if (dayAppts.length > 3) {
+                    inner += `<div style="font-size:10px;color:var(--gray);text-align:center">+${dayAppts.length - 3} más</div>`;
+                }
+
+                el.innerHTML = inner;
+                grid.appendChild(el);
+            }
+        }
+
+        async function loadCharts() {
+            try {
+                const res = await fetch('/api/conversations', { headers: authHeaders() });
+                if (!res.ok) return;
+                const conversations = await res.json();
+                createFunnelChart(conversations);
+                createCapitalChart(conversations);
+                createDailyChart(conversations);
+                createHourlyChart(conversations);
+            } catch (error) {
+                console.error('Error cargando gráficas:', error);
+            }
+        }
+
+        // ============================================
+        // GRÁFICAS (sin cambios de lógica)
+        // ============================================
+        function createFunnelChart(conversations) {
+            const stages = {
+                'inicio':0,'nombre':0,'objetivo':0,'capital':0,
+                'experiencia':0,'validacion':0,'agendar_cita':0,'completed':0
+            };
+            conversations.forEach(conv => {
+                if (stages.hasOwnProperty(conv.stage)) stages[conv.stage]++;
+            });
+            const ctx = document.getElementById('funnelChart');
+            if (funnelChart) funnelChart.destroy();
+            funnelChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Inicio','Nombre','Objetivo','Capital','Experiencia','Validación','Agendar','Completado'],
+                    datasets: [{ label:'Clientes', data:Object.values(stages),
+                        backgroundColor:'rgba(212,175,55,0.8)', borderColor:'rgba(212,175,55,1)', borderWidth:2 }]
+                },
+                options: {
+                    responsive:true, maintainAspectRatio:false,
+                    plugins: { legend:{display:false}, tooltip:{backgroundColor:'rgba(10,25,41,0.95)',
+                        titleColor:'#D4AF37',bodyColor:'#F8F6F0',borderColor:'#D4AF37',borderWidth:1,padding:12,cornerRadius:8}},
+                    scales: {
+                        y:{beginAtZero:true,ticks:{color:'#8B9299',stepSize:1},grid:{color:'rgba(212,175,55,0.1)'}},
+                        x:{ticks:{color:'#8B9299'},grid:{display:false}}
+                    }
+                }
+            });
+        }
+
+        function createCapitalChart(conversations) {
+            const capital = {'$100,000 - $300,000':0,'$300,000 - $500,000':0,'$500,000 - $1,000,000':0,'$1,000,000+':0};
+            conversations.forEach(conv => {
+                const data = typeof conv.data==='string'?JSON.parse(conv.data):conv.data;
+                if (data.capital && capital.hasOwnProperty(data.capital)) capital[data.capital]++;
+            });
+            const ctx = document.getElementById('capitalChart');
+            if (capitalChart) capitalChart.destroy();
+            capitalChart = new Chart(ctx, {
+                type:'doughnut',
+                data: {
+                    labels:Object.keys(capital),
+                    datasets:[{data:Object.values(capital),
+                        backgroundColor:['rgba(212,175,55,0.9)','rgba(212,175,55,0.7)','rgba(212,175,55,0.5)','rgba(212,175,55,0.3)'],
+                        borderColor:'#0A1929',borderWidth:3}]
+                },
+                options: {
+                    responsive:true, maintainAspectRatio:false,
+                    plugins: {
+                        legend:{position:'right',labels:{color:'#F8F6F0',padding:15,font:{size:12}}},
+                        tooltip:{backgroundColor:'rgba(10,25,41,0.95)',titleColor:'#D4AF37',bodyColor:'#F8F6F0',borderColor:'#D4AF37',borderWidth:1}
+                    }
+                }
+            });
+        }
+
+        function createDailyChart(conversations) {
+            const last7Days = {};
+            const today = new Date();
+            for (let i=6;i>=0;i--) {
+                const d=new Date(today); d.setDate(d.getDate()-i);
+                last7Days[d.toLocaleDateString('es-MX',{month:'short',day:'numeric'})]=0;
+            }
+            conversations.forEach(conv => {
+                const str=new Date(conv.created_at).toLocaleDateString('es-MX',{month:'short',day:'numeric'});
+                if (last7Days.hasOwnProperty(str)) last7Days[str]++;
+            });
+            const ctx = document.getElementById('dailyChart');
+            if (dailyChart) dailyChart.destroy();
+            dailyChart = new Chart(ctx, {
+                type:'line',
+                data: {
+                    labels:Object.keys(last7Days),
+                    datasets:[{label:'Conversaciones',data:Object.values(last7Days),
+                        borderColor:'#D4AF37',backgroundColor:'rgba(212,175,55,0.1)',tension:0.4,fill:true,
+                        borderWidth:3,pointBackgroundColor:'#D4AF37',pointBorderColor:'#0A1929',
+                        pointBorderWidth:2,pointRadius:5,pointHoverRadius:7}]
+                },
+                options: {
+                    responsive:true, maintainAspectRatio:false,
+                    plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(10,25,41,0.95)',
+                        titleColor:'#D4AF37',bodyColor:'#F8F6F0',borderColor:'#D4AF37',borderWidth:1}},
+                    scales:{
+                        y:{beginAtZero:true,ticks:{color:'#8B9299',stepSize:1},grid:{color:'rgba(212,175,55,0.1)'}},
+                        x:{ticks:{color:'#8B9299'},grid:{display:false}}
+                    }
+                }
+            });
+        }
+
+        function createHourlyChart(conversations) {
+            const hours={};
+            for(let i=0;i<24;i++) hours[i]=0;
+            conversations.forEach(conv=>{hours[new Date(conv.created_at).getHours()]++;});
+            const ctx=document.getElementById('hourlyChart');
+            if(hourlyChart) hourlyChart.destroy();
+            hourlyChart=new Chart(ctx,{
+                type:'bar',
+                data:{labels:Object.keys(hours).map(h=>`${h}:00`),
+                    datasets:[{label:'Mensajes',data:Object.values(hours),
+                        backgroundColor:'rgba(212,175,55,0.7)',borderColor:'rgba(212,175,55,1)',borderWidth:2}]},
+                options:{responsive:true,maintainAspectRatio:false,
+                    plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(10,25,41,0.95)',
+                        titleColor:'#D4AF37',bodyColor:'#F8F6F0',borderColor:'#D4AF37',borderWidth:1}},
+                    scales:{
+                        y:{beginAtZero:true,ticks:{color:'#8B9299',stepSize:1},grid:{color:'rgba(212,175,55,0.1)'}},
+                        x:{ticks:{color:'#8B9299',maxRotation:45,minRotation:45},grid:{display:false}}
+                    }}
+            });
+        }
+
+        // ============================================
+        // CALENDARIO
+        // ============================================
+        let calAppointments = {};   // { 'YYYY-MM-DD': count }
+        let calSuspended = new Set(); // Set of 'YYYY-MM-DD' strings
+        let calModalData = {};
+
+        async function loadCalendar(year, month) {
+            calYear = year; calMonth = month;
+
+            const label = new Date(year, month-1, 1).toLocaleDateString('es-MX', {month:'long', year:'numeric'});
+            document.getElementById('calMonthLabel').textContent = label;
+
+            try {
+                const [aptsRes, suspRes] = await Promise.all([
+                    fetch(`/api/appointments/month/${year}/${month}`, { headers: authHeaders() }),
+                    fetch(`/api/suspended-days?year=${year}&month=${month}`, { headers: authHeaders() })
+                ]);
+
+                const apts = aptsRes.ok ? await aptsRes.json() : [];
+                const susp = suspRes.ok ? await suspRes.json() : [];
+
+                // Build appointment count by date
+                calAppointments = {};
+                apts.forEach(apt => {
+                    const d = new Date(apt.start_time);
+                    const key = d.toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+                    calAppointments[key] = (calAppointments[key] || 0) + 1;
+                    if (!calAppointments[key+'_list']) calAppointments[key+'_list'] = [];
+                    const data = typeof apt.data==='string'?JSON.parse(apt.data):apt.data;
+                    calAppointments[key+'_list'].push({
+                        hora: d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Mexico_City'}),
+                        nombre: data.nombre || apt.client_name || '-',
+                        capital: data.capital || '-'
+                    });
+                });
+
+                calSuspended = new Set(susp.map(s => s.date.split('T')[0]));
+                renderCalendar(year, month);
+            } catch (e) {
+                console.error('Error cargando calendario:', e);
+            }
+        }
+
+        function renderCalendar(year, month) {
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            const days = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+            days.forEach(d => {
+                const el = document.createElement('div');
+                el.className = 'cal-day-header';
+                el.textContent = d;
+                grid.appendChild(el);
+            });
+
+            const firstDay = new Date(year, month-1, 1).getDay(); // 0=Sun
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const todayStr = new Date().toLocaleDateString('en-CA', {timeZone:'America/Mexico_City'});
+
+            // Empty cells before first day
+            for (let i=0; i<firstDay; i++) {
+                const el = document.createElement('div');
+                el.className = 'cal-day cal-empty';
+                grid.appendChild(el);
+            }
+
+            for (let day=1; day<=daysInMonth; day++) {
+                const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                const isToday = dateStr === todayStr;
+                const isPast = dateStr < todayStr;
+                const isSuspended = calSuspended.has(dateStr);
+                const aptCount = calAppointments[dateStr] || 0;
+                const dateObj = new Date(year, month-1, day);
+                const dow = dateObj.getDay(); // 0=Sun, 6=Sat
+                const isWeekend = dow === 0 || dow === 6;
+
+                const el = document.createElement('div');
+                let cls = 'cal-day';
+                if (isToday) cls += ' cal-today';
+                if (isPast) cls += ' cal-past';
+                if (isSuspended && !isPast) cls += ' cal-suspended';
+                el.className = cls;
+
+                let inner = `<span class="cal-day-num">${day}</span>`;
+                if (isSuspended && !isPast) {
+                    inner += `<span class="cal-susp-icon">✕ suspendido</span>`;
+                } else if (aptCount > 0) {
+                    inner += `<span class="cal-dot-count">${aptCount} cita${aptCount>1?'s':''}</span>`;
+                }
+                el.innerHTML = inner;
+
+                if (!isPast && !isWeekend) {
+                    el.addEventListener('click', () => openCalModal(dateStr, isSuspended, aptCount));
+                }
+
+                grid.appendChild(el);
+            }
+        }
+
+        function calNavigate(delta) {
+            calMonth += delta;
+            if (calMonth > 12) { calMonth = 1; calYear++; }
+            if (calMonth < 1)  { calMonth = 12; calYear--; }
+            loadCalendar(calYear, calMonth);
+        }
+
+        function openCalModal(dateStr, isSuspended, aptCount) {
+            calModalData = { dateStr, isSuspended };
+
+            const dateLabel = new Date(dateStr + 'T12:00:00').toLocaleDateString('es-MX',
+                {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+            document.getElementById('calModalTitle').textContent = isSuspended ? '⛔ Día suspendido' : `📅 ${aptCount} cita${aptCount!==1?'s':''}`;
+            document.getElementById('calModalDate').textContent = dateLabel;
+
+            // Appointments list
+            const apptEl = document.getElementById('calModalAppts');
+            const list = calAppointments[dateStr+'_list'] || [];
+            if (list.length > 0) {
+                apptEl.innerHTML = list.map(a =>
+                    `<div class="modal-appt-item">
+                        <span class="modal-appt-time">${a.hora}</span>
+                        <span>${a.nombre}</span>
+                        <span style="color:var(--gray);font-size:12px">${a.capital}</span>
+                    </div>`
+                ).join('');
+            } else {
+                apptEl.innerHTML = '<div style="color:var(--gray);font-size:13px;text-align:center">Sin citas este día</div>';
+            }
+
+            // Actions
+            const actEl = document.getElementById('calModalActions');
+            if (isSuspended) {
+                actEl.innerHTML = `
+                    <button class="modal-btn modal-btn-reactivate" onclick="toggleSuspension('${dateStr}', false)">✅ Reactivar día</button>
+                    <button class="modal-btn modal-btn-close" onclick="closeCalModal()">Cerrar</button>`;
+            } else {
+                actEl.innerHTML = `
+                    <button class="modal-btn modal-btn-suspend" onclick="toggleSuspension('${dateStr}', true)">⛔ Suspender día</button>
+                    <button class="modal-btn modal-btn-close" onclick="closeCalModal()">Cerrar</button>`;
+            }
+
+            document.getElementById('calModal').style.display = 'flex';
+        }
+
+        function closeCalModal(e) {
+            if (e && e.target !== document.getElementById('calModal')) return;
+            document.getElementById('calModal').style.display = 'none';
+        }
+
+        async function toggleSuspension(dateStr, suspend) {
+            try {
+                let res;
+                if (suspend) {
+                    res = await fetch('/api/suspended-days', {
+                        method: 'POST',
+                        headers: authHeaders(),
+                        body: JSON.stringify({ date: dateStr })
+                    });
+                } else {
+                    res = await fetch(`/api/suspended-days/${dateStr}`, {
+                        method: 'DELETE',
+                        headers: authHeaders()
+                    });
+                }
+
+                if (res.ok) {
+                    document.getElementById('calModal').style.display = 'none';
+                    await loadCalendar(calYear, calMonth);
+                } else {
+                    const err = await res.json();
+                    showToast('error', err.error || 'Error al actualizar');
+                }
+            } catch (e) {
+                showToast('error', 'Error de conexión');
+            }
+        }
+
+        // ============================================
+        // BOTONES DE ACCIÓN MANUAL
+        // ============================================
+        async function sendManualReport() {
+            const btn = document.getElementById('reportBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span> Enviando...';
+            try {
+                const res = await fetch('/api/report', { method:'POST', headers: authHeaders() });
+                const data = await res.json();
+                if (data.success) {
+                    btn.innerHTML = '<span>✅</span> Enviado';
+                    btn.style.background = 'linear-gradient(135deg,#10B981 0%,#059669 100%)';
+                } else throw new Error();
+            } catch {
+                btn.innerHTML = '<span>❌</span> Error';
+                btn.style.background = 'linear-gradient(135deg,#EF4444 0%,#DC2626 100%)';
+            } finally {
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>📧</span> Enviar Reporte';
+                    btn.style.background = '';
+                }, 3000);
+            }
+        }
+
+        async function createManualBackup() {
+            const btn = document.getElementById('backupBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span> Creando...';
+            try {
+                const res = await fetch('/api/backup', { method:'POST', headers: authHeaders() });
+                const data = await res.json();
+                if (data.success) {
+                    btn.innerHTML = '<span>✅</span> Creado';
+                    btn.style.background = 'linear-gradient(135deg,#10B981 0%,#059669 100%)';
+                    showToast('success', 'Backup semanal enviado al email del admin');
+                } else throw new Error(data.error || 'Error al crear backup');
+            } catch (e) {
+                btn.innerHTML = '<span>❌</span> Error';
+                btn.style.background = 'linear-gradient(135deg,#EF4444 0%,#DC2626 100%)';
+                showToast('error', 'Error al crear backup: ' + (e.message || 'Desconocido'));
+            } finally {
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>💾</span> Crear Backup';
+                    btn.style.background = '';
+                }, 3000);
+            }
+        }
+
+        // === GOOGLE CALENDAR STATUS ===
+        async function checkGoogleCalendarStatus() {
+            try {
+                const res = await fetch('/api/google/status', { headers: authHeaders() });
+                if (!res.ok) return;
+                const data = await res.json();
+                const statusEl = document.getElementById('gcalStatus');
+                const detailsEl = document.getElementById('gcalDetails');
+                const reconnectBtn = document.getElementById('gcalReconnectBtn');
+
+                if (data.connected) {
+                    statusEl.textContent = '✅ Conectado';
+                    statusEl.style.background = 'rgba(16,185,129,.15)';
+                    statusEl.style.color = '#10B981';
+                    reconnectBtn.style.display = 'none';
+                    detailsEl.textContent = `Calendario: ${data.calendarId}`;
+                } else {
+                    statusEl.textContent = '❌ Desconectado';
+                    statusEl.style.background = 'rgba(239,68,68,.15)';
+                    statusEl.style.color = '#EF4444';
+                    reconnectBtn.style.display = '';
+                    detailsEl.innerHTML = data.lastError
+                        ? `<span style="color:#EF4444">Error: ${data.lastError}</span><br><small>Haz clic en "Reconectar" para re-autorizar Google Calendar.</small>`
+                        : '<span style="color:#F59E0B">No configurado. Faltan variables de entorno.</span>';
+                }
+            } catch (e) {
+                console.error('Error verificando Google Calendar:', e);
+            }
+        }
+
+        async function reconnectGoogleCalendar() {
+            try {
+                const res = await fetch('/api/google/auth-url', { headers: authHeaders() });
+                const data = await res.json();
+                if (data.error) {
+                    showToast('error', data.error);
+                    return;
+                }
+                if (data.authUrl) {
+                    showToast('info', 'Abriendo ventana de autorización de Google...');
+                    // Mostrar redirect URI para referencia
+                    if (data.redirectUri) {
+                        const detailsEl = document.getElementById('gcalDetails');
+                        detailsEl.innerHTML = `<span style="color:#F59E0B">Redirect URI: <code>${data.redirectUri}</code></span><br><small>Asegúrate de que esta URI esté en Google Cloud Console → Credentials → Authorized redirect URIs</small>`;
+                    }
+                    window.open(data.authUrl, '_blank');
+                }
+            } catch (e) {
+                showToast('error', 'Error al generar URL de autorización: ' + e.message);
+            }
+        }
+
+        // === SELECCIÓN Y ELIMINACIÓN DE CONVERSACIONES ===
+        function updateSelectedConvCount() {
+            const checked = document.querySelectorAll('.conv-check:checked');
+            const count = checked.length;
+            document.getElementById('selectedConvCount').textContent = count;
+            document.getElementById('deleteSelectedConvBtn').style.display = count > 0 ? '' : 'none';
+        }
+
+        function toggleAllConversations(master) {
+            document.querySelectorAll('.conv-check').forEach(cb => { cb.checked = master.checked; });
+            updateSelectedConvCount();
+        }
+
+        async function deleteSelectedConversations() {
+            const checked = document.querySelectorAll('.conv-check:checked');
+            const ids = Array.from(checked).map(cb => parseInt(cb.value));
+            if (ids.length === 0) return;
+            if (!confirm(`¿Eliminar ${ids.length} cliente(s) seleccionado(s) y todos sus datos (mensajes, citas)? Esta acción no se puede deshacer.`)) return;
+
+            try {
+                const res = await fetch('/api/conversations/delete-batch', {
+                    method: 'POST', headers: authHeaders(), body: JSON.stringify({ ids })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast('success', `Eliminados: ${data.deleted.conversations} clientes, ${data.deleted.messages} mensajes, ${data.deleted.appointments} citas`);
+                    loadDashboard();
+                } else {
+                    showToast('error', 'Error: ' + (data.error || 'Desconocido'));
+                }
+            } catch (e) {
+                showToast('error', 'Error: ' + e.message);
+            }
+        }
+
+        // === SELECCIÓN Y ELIMINACIÓN DE CITAS ===
+        function updateSelectedCount() {
+            const checked = document.querySelectorAll('.apt-check:checked');
+            const count = checked.length;
+            document.getElementById('selectedCount').textContent = count;
+            document.getElementById('deleteSelectedBtn').style.display = count > 0 ? '' : 'none';
+        }
+
+        function toggleAllAppointments(master) {
+            document.querySelectorAll('.apt-check').forEach(cb => { cb.checked = master.checked; });
+            updateSelectedCount();
+        }
+
+        async function deleteSelectedAppointments() {
+            const checked = document.querySelectorAll('.apt-check:checked');
+            const ids = Array.from(checked).map(cb => parseInt(cb.value));
+            if (ids.length === 0) return;
+            const alsoDeleteConv = confirm(`¿Eliminar ${ids.length} cita(s) seleccionada(s) Y sus conversaciones/mensajes asociados?\n\n• OK = Eliminar citas + conversaciones + mensajes\n• Cancelar = No eliminar nada`);
+            if (!alsoDeleteConv) return;
+
+            try {
+                const res = await fetch('/api/appointments/delete-batch', {
+                    method: 'POST', headers: authHeaders(), body: JSON.stringify({ ids, deleteConversations: true })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    let msg = `${data.deleted} cita(s) eliminada(s)`;
+                    if (data.deletedConversations) msg += `, ${data.deletedConversations} conversación(es), ${data.deletedMessages} mensaje(s)`;
+                    showToast('success', msg);
+                    loadDashboard();
+                } else { showToast('error', 'Error: ' + (data.error || 'Desconocido')); }
+            } catch (e) { showToast('error', 'Error: ' + e.message); }
+        }
+
+        // === RETROALIMENTACIÓN ===
+        async function updateFeedback(convId, feedback) {
+            try {
+                const res = await fetch(`/api/conversations/${convId}/feedback`, {
+                    method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ feedback })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast('success', feedback ? `Retroalimentación: ${feedback}` : 'Retroalimentación eliminada');
+                } else {
+                    showToast('error', 'Error: ' + (data.error || 'Desconocido'));
+                }
+            } catch (e) { showToast('error', 'Error al guardar retroalimentación'); }
+        }
+
+        // === HISTORIAL ===
+        async function viewHistory(convId, clientName) {
+            document.getElementById('historyModal').style.display = 'block';
+            document.getElementById('historyTitle').textContent = `Historial — ${clientName || 'Cliente'}`;
+            document.getElementById('historyContent').innerHTML = '<p style="color:#8B9299;text-align:center">Cargando...</p>';
+
+            try {
+                const res = await fetch(`/api/conversations/${convId}/history`, { headers: authHeaders() });
+                const data = await res.json();
+                const conv = data.conversation;
+                let convData;
+                try { convData = typeof conv.data === 'string' ? JSON.parse(conv.data) : (conv.data || {}); }
+                catch { convData = {}; }
+
+                let html = '';
+
+                // Info del cliente
+                html += `<div style="background:#1E3A5F;border-radius:10px;padding:16px;margin-bottom:16px">
+                    <h3 style="color:#D4AF37;font-size:13px;margin-bottom:10px">DATOS DEL CLIENTE</h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px">
+                        <span style="color:#8B9299">Nombre:</span><span style="color:#F8F6F0">${esc(convData.nombre) || '-'}</span>
+                        <span style="color:#8B9299">Teléfono:</span><span style="color:#F8F6F0">${esc(conv.phone)}</span>
+                        <span style="color:#8B9299">Tel. Contacto:</span><span style="color:#F8F6F0">${convData.telefono_contacto ? '+52'+esc(convData.telefono_contacto) : '-'}</span>
+                        <span style="color:#8B9299">Email:</span><span style="color:#F8F6F0">${esc(convData.email) || '-'}</span>
+                        <span style="color:#8B9299">Estado:</span><span style="color:#F8F6F0">${esc(convData.estado) || '-'}</span>
+                        <span style="color:#8B9299">Objetivo:</span><span style="color:#F8F6F0">${esc(convData.objetivo) || '-'}</span>
+                        <span style="color:#8B9299">Capital:</span><span style="color:#F8F6F0">${esc(convData.capital) || '-'}</span>
+                        <span style="color:#8B9299">Experiencia:</span><span style="color:#F8F6F0">${esc(convData.experiencia) || '-'}</span>
+                        <span style="color:#8B9299">Tipo Interés:</span><span style="color:#F8F6F0">${esc(convData.tipo_interes) || '-'}</span>
+                        <span style="color:#8B9299">Asesor:</span><span style="color:#F8F6F0">${esc(convData.advisor?.name) || '-'}</span>
+                        <span style="color:#8B9299">Retroalimentación:</span><span style="color:#F8F6F0">${esc(convData.feedback) || 'Sin asignar'}</span>
+                    </div>
+                </div>`;
+
+                // Citas
+                const appointments = data.appointments || [];
+                if (appointments.length > 0) {
+                    html += `<div style="background:#1E3A5F;border-radius:10px;padding:16px;margin-bottom:16px">
+                        <h3 style="color:#D4AF37;font-size:13px;margin-bottom:10px">CITAS (${appointments.length})</h3>`;
+                    appointments.forEach(apt => {
+                        let aptData;
+                        try { aptData = typeof apt.data === 'string' ? JSON.parse(apt.data) : (apt.data || {}); }
+                        catch { aptData = {}; }
+                        html += `<div style="background:#0A1929;border-radius:8px;padding:10px;margin-bottom:8px;font-size:12px;border-left:3px solid ${apt.status==='cancelled'?'#EF4444':'#10B981'}">
+                            <span style="color:#D4AF37">${new Date(apt.start_time).toLocaleString('es-MX')}</span>
+                            <span class="badge ${apt.status}" style="margin-left:8px;font-size:10px">${statusEs(apt.status)}</span>
+                            <span style="color:#8B9299;margin-left:8px">${esc(aptData.advisor?.name) || '-'}</span>
+                        </div>`;
+                    });
+                    html += '</div>';
+                }
+
+                // Mensajes
+                const messages = data.messages || [];
+                if (messages.length > 0) {
+                    html += `<div style="background:#1E3A5F;border-radius:10px;padding:16px">
+                        <h3 style="color:#D4AF37;font-size:13px;margin-bottom:10px">CONVERSACIÓN (${messages.length} mensajes)</h3>`;
+                    messages.forEach(msg => {
+                        const isBot = (msg.role || msg.sender) === 'bot';
+                        const msgText = esc(msg.message || msg.content || '(vacío)');
+                        const time = new Date(msg.created_at).toLocaleTimeString('es-MX', {hour:'2-digit',minute:'2-digit'});
+                        html += `<div style="display:flex;flex-direction:column;align-items:${isBot?'flex-start':'flex-end'};margin-bottom:6px">
+                            <div style="max-width:85%;background:${isBot?'#0A1929':'#1E3A5F'};border-radius:10px;padding:8px 12px;font-size:12px;color:#F8F6F0;border:1px solid ${isBot?'rgba(212,175,55,.15)':'rgba(59,130,246,.2)'};word-wrap:break-word">
+                                ${msgText}
+                            </div>
+                            <span style="font-size:10px;color:#8B9299;margin-top:2px">${time} · ${isBot?'Bot':'Usuario'}</span>
+                        </div>`;
+                    });
+                    html += '</div>';
+                }
+
+                document.getElementById('historyContent').innerHTML = html;
+            } catch (e) {
+                document.getElementById('historyContent').innerHTML = `<p style="color:#EF4444;text-align:center">Error: ${e.message}</p>`;
+            }
+        }
+
+        function closeHistory() { document.getElementById('historyModal').style.display = 'none'; }
+
+        // Cerrar modal con Escape
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                closeHistory();
+                const calModal = document.getElementById('calModal');
+                if (calModal) calModal.style.display = 'none';
+            }
+        });
+
+        // ============================================
+        // PERIOD COMPARISON STATS
+        // ============================================
+        async function loadPeriodStats() {
+            try {
+                const res = await fetch('/api/stats/period', { headers: authHeaders() });
+                if (!res.ok) return;
+                const data = await res.json();
+                const ch = data.changes;
+
+                const formatChange = (val) => {
+                    if (val > 0) return `<span class="period-stat-change positive">+${val} vs semana anterior</span>`;
+                    if (val < 0) return `<span class="period-stat-change negative">${val} vs semana anterior</span>`;
+                    return `<span class="period-stat-change neutral">= semana anterior</span>`;
+                };
+
+                document.getElementById('conversationsChange').innerHTML =
+                    `<span class="live-indicator"></span> En tiempo real ${formatChange(ch.conversations)}`;
+                document.getElementById('completedChange').innerHTML =
+                    `+${data.thisWeek.completed} esta semana ${formatChange(ch.completed)}`;
+                document.getElementById('appointmentsChange').innerHTML =
+                    `+${data.thisWeek.appointments} esta semana ${formatChange(ch.appointments)}`;
+            } catch (e) {
+                console.error('Error period stats:', e);
+            }
+        }
+
+        // ============================================
+        // ADVISOR CONVERSION CHART (admin only)
+        // ============================================
+        async function loadAdvisorConversion() {
+            try {
+                const res = await fetch('/api/stats/advisors', { headers: authHeaders() });
+                if (!res.ok) return;
+                const advisors = await res.json();
+
+                const ctx = document.getElementById('advisorConversionChart');
+                if (advisorConvChart) advisorConvChart.destroy();
+
+                const names = advisors.map(a => a.name.split(' ').slice(0, 2).join(' '));
+                advisorConvChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: names,
+                        datasets: [
+                            {
+                                label: 'Conversaciones',
+                                data: advisors.map(a => parseInt(a.total_conversations)),
+                                backgroundColor: 'rgba(59,130,246,0.7)',
+                                borderColor: 'rgba(59,130,246,1)',
+                                borderWidth: 2
+                            },
+                            {
+                                label: 'Completadas',
+                                data: advisors.map(a => parseInt(a.completed)),
+                                backgroundColor: 'rgba(16,185,129,0.7)',
+                                borderColor: 'rgba(16,185,129,1)',
+                                borderWidth: 2
+                            },
+                            {
+                                label: 'Citas',
+                                data: advisors.map(a => parseInt(a.total_appointments)),
+                                backgroundColor: 'rgba(212,175,55,0.7)',
+                                borderColor: 'rgba(212,175,55,1)',
+                                borderWidth: 2
+                            },
+                            {
+                                label: 'Cancelaciones',
+                                data: advisors.map(a => parseInt(a.cancelled_appointments)),
+                                backgroundColor: 'rgba(239,68,68,0.7)',
+                                borderColor: 'rgba(239,68,68,1)',
+                                borderWidth: 2
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'top', labels: { color: '#F8F6F0', padding: 15 } },
+                            tooltip: {
+                                backgroundColor: 'rgba(10,25,41,0.95)',
+                                titleColor: '#D4AF37',
+                                bodyColor: '#F8F6F0',
+                                borderColor: '#D4AF37',
+                                borderWidth: 1
+                            }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { color: '#8B9299', stepSize: 1 }, grid: { color: 'rgba(212,175,55,0.1)' } },
+                            x: { ticks: { color: '#8B9299' }, grid: { display: false } }
+                        }
+                    }
+                });
+            } catch (e) {
+                console.error('Error advisor conversion:', e);
+            }
+        }
+
+        // ============================================
+        // EXPORT CSV
+        // ============================================
+        function exportCSV(type) {
+            toggleExportMenu('exportClientsMenu'); // close menu
+            const token = getToken();
+            const url = `/api/export/${type}`;
+            // Use a hidden link to trigger download with auth
+            fetch(url, { headers: { 'Authorization': 'Bearer ' + token } })
+                .then(res => {
+                    if (!res.ok) throw new Error('Error exportando');
+                    return res.blob();
+                })
+                .then(blob => {
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = type === 'conversations' ? 'clientes_advance.csv' : 'citas_advance.csv';
+                    a.click();
+                    URL.revokeObjectURL(a.href);
+                    showToast('success', `${type === 'conversations' ? 'Clientes' : 'Citas'} exportados correctamente`);
+                })
+                .catch(e => showToast('error', 'Error al exportar: ' + e.message));
+        }
+
+        function toggleExportMenu(id) {
+            const menu = document.getElementById(id);
+            menu.classList.toggle('show');
+            // Close on outside click
+            setTimeout(() => {
+                const close = (e) => {
+                    if (!menu.contains(e.target)) { menu.classList.remove('show'); document.removeEventListener('click', close); }
+                };
+                document.addEventListener('click', close);
+            }, 0);
+        }
+
+        // ============================================
+        // TOAST NOTIFICATIONS
+        // ============================================
+        function showToast(type, message, duration = 5000) {
+            const container = document.getElementById('toastContainer');
+            const icons = { success: '✅', error: '❌', info: 'ℹ️', warning: '⚠️' };
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <span class="toast-icon">${icons[type] || 'ℹ️'}</span>
+                <span class="toast-msg">${message}</span>
+                <button class="toast-close" onclick="this.parentElement.remove()">&times;</button>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'fadeOutRight 0.4s ease-out forwards';
+                setTimeout(() => toast.remove(), 400);
+            }, duration);
+        }
+
+        // Auto-refresh cada 30 segundos (solo si hay sesión activa)
+        setInterval(() => { if (currentUser) loadDashboard(); }, 30000);
+    </script>
+</body>
+</html>

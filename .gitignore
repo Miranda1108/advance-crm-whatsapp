@@ -1,0 +1,7 @@
+﻿node_modules/
+.env
+token.json
+credentials.json
+backups/
+dashboard_backup.html
+.claude/
