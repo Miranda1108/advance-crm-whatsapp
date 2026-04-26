@@ -52,6 +52,8 @@ pool.connect(async (err, client, release) => {
   try {
     await client.query('ALTER TABLE appointments ADD COLUMN IF NOT EXISTS followup_sent BOOLEAN DEFAULT false');
     await client.query('ALTER TABLE appointments ADD COLUMN IF NOT EXISTS reminder_24h_sent BOOLEAN DEFAULT false');
+    await client.query('ALTER TABLE appointments ADD COLUMN IF NOT EXISTS docs_completados BOOLEAN DEFAULT false');
+    await client.query('ALTER TABLE appointments ADD COLUMN IF NOT EXISTS doc_request_sent BOOLEAN DEFAULT false');
     console.log('✅ Columnas de appointments verificadas');
   } catch (e) { console.error('⚠️ Migración:', e.message); }
   release();
@@ -61,20 +63,21 @@ pool.connect(async (err, client, release) => {
 // ETAPAS DEL FLUJO
 // ============================================
 const FLOW = {
-  INICIO:        'inicio',
-  NOMBRE:        'nombre',
-  REGION:        'region',
-  ESTADO:        'estado',
-  TELEFONO:      'telefono',
-  CONFIRMAR_TEL: 'confirmar_tel',
-  EMAIL:         'email',
-  OBJETIVO:      'objetivo',
-  CAPITAL:       'capital',
-  EXPERIENCIA:   'experiencia',
-  VALIDACION:    'validacion',
-  AGENDAR:       'agendar_cita',
-  CONFIRMAR:     'confirmar',
-  COMPLETED:     'completed'
+  INICIO:               'inicio',
+  NOMBRE:               'nombre',
+  REGION:               'region',
+  ESTADO:               'estado',
+  TELEFONO:             'telefono',
+  CONFIRMAR_TEL:        'confirmar_tel',
+  EMAIL:                'email',
+  OBJETIVO:             'objetivo',
+  CAPITAL:              'capital',
+  EXPERIENCIA:          'experiencia',
+  VALIDACION:           'validacion',
+  AGENDAR:              'agendar_cita',
+  CONFIRMAR:            'confirmar',
+  COMPLETED:            'completed',
+  SOLICITAR_DOCUMENTOS: 'solicitar_documentos'
 };
 
 function isValidName(name) {
@@ -576,16 +579,24 @@ app.post('/webhook', async (req, res) => {
           const from = msg.from;
           let text   = '';
 
+          let mediaId = null;
+
           if (msg.type === 'interactive') {
             text = msg.interactive?.button_reply?.id
                 || msg.interactive?.list_reply?.id
                 || '';
+          } else if (msg.type === 'document') {
+            text    = '__DOCUMENTO__';
+            mediaId = msg.document?.id || null;
+          } else if (msg.type === 'image') {
+            text    = '__IMAGEN__';
+            mediaId = msg.image?.id || null;
           } else {
             text = msg.text?.body?.trim() || '';
           }
 
-          console.log(`📨 from_raw:${from} norm:${normalizePhone(from)} text:${text}`);
-          processMessage(from, text).catch(console.error);
+          console.log(`📨 from_raw:${from} norm:${normalizePhone(from)} text:${text} mediaId:${mediaId || '-'}`);
+          processMessage(from, text, mediaId).catch(console.error);
         }
       }
       res.sendStatus(200);
@@ -622,7 +633,7 @@ setInterval(() => {
 // ============================================
 // FLUJO PRINCIPAL
 // ============================================
-async function processMessage(phone, message) {
+async function processMessage(phone, message, mediaId = null) {
   try {
     // Rate limit check
     if (isRateLimited(phone)) {
@@ -1250,6 +1261,99 @@ async function processMessage(phone, message) {
       case FLOW.COMPLETED: {
         const reply = `¡Hola de nuevo ${data.nombre || ''}! 👋\n\nYa tienes una cita agendada con nosotros.\n\nSi deseas *cancelar* o *reagendar* tu cita, escríbelo.\nPara agendar otra cita, escribe "reiniciar".`;
         await sendText(phone, reply);
+        return;
+      }
+
+      // SOLICITUD Y RECEPCIÓN DE DOCUMENTOS (INE, DOMICILIO, CSF)
+      case FLOW.SOLICITAR_DOCUMENTOS: {
+        const docsStep  = data.docs_step  || 1;
+        const docsRec   = data.docs_recibidos || {};
+        const esDocumento = message === '__DOCUMENTO__' || message === '__IMAGEN__';
+
+        if (esDocumento) {
+          const mediaRef = mediaId || 'recibido';
+
+          if (docsStep === 1) {
+            // INE recibido — pedir Domicilio
+            docsRec.ine      = mediaRef;
+            data.docs_step   = 2;
+            data.docs_recibidos = docsRec;
+            await updateConv(conv.id, FLOW.SOLICITAR_DOCUMENTOS, data, history);
+            const msg2 = `✅ *INE recibido correctamente.* 👍\n\nAhora por favor envía tu *Comprobante de Domicilio* (no mayor a 3 meses).`;
+            await push(msg2);
+            await sendText(phone, msg2);
+
+          } else if (docsStep === 2) {
+            // Domicilio recibido — pedir CSF
+            docsRec.domicilio   = mediaRef;
+            data.docs_step      = 3;
+            data.docs_recibidos = docsRec;
+            await updateConv(conv.id, FLOW.SOLICITAR_DOCUMENTOS, data, history);
+            const msg3 = `✅ *Comprobante de Domicilio recibido.* 👍\n\nPor último, envía tu *Constancia de Situación Fiscal (CSF)* del SAT.`;
+            await push(msg3);
+            await sendText(phone, msg3);
+
+          } else if (docsStep === 3) {
+            // CSF recibido — documentos completos, generar contrato
+            docsRec.csf              = mediaRef;
+            data.docs_step           = 4;
+            data.docs_recibidos      = docsRec;
+            data.docs_completados_at = new Date().toISOString();
+            await updateConv(conv.id, FLOW.COMPLETED, data, history);
+
+            // Confirmar al cliente
+            const msgCompleto = `✅ *¡Documentos completos!*\n\n📁 Hemos recibido correctamente:\n✔️ INE\n✔️ Comprobante de Domicilio\n✔️ CSF\n\nA continuación te enviamos tu *contrato de servicio*:`;
+            await push(msgCompleto);
+            await sendText(phone, msgCompleto);
+
+            // Generar y enviar contrato
+            const contrato = generateContract(data, phone);
+            await push('[Contrato enviado]');
+            await sendText(phone, contrato);
+
+            // Guardar docs en appointments
+            await pool.query(
+              `UPDATE appointments
+               SET docs_completados=true,
+                   data = data || $1::jsonb,
+                   updated_at=CURRENT_TIMESTAMP
+               WHERE id = (
+                 SELECT id FROM appointments
+                 WHERE phone=$2 AND status IN ('scheduled','confirmed')
+                 ORDER BY created_at DESC LIMIT 1
+               )`,
+              [
+                JSON.stringify({
+                  docs_recibidos:      docsRec,
+                  docs_completados_at: data.docs_completados_at
+                }),
+                phone
+              ]
+            );
+
+            // Notificar admin
+            const notifAdmin = `📋 *DOCUMENTOS COMPLETOS — ADVANCE*\n\n👤 Cliente: *${data.nombre || phone}*\n📱 ${phone}\n\n✔️ INE\n✔️ Comprobante de Domicilio\n✔️ CSF\n\n📄 Contrato generado y enviado al cliente.`;
+            await notifyAdmin(notifAdmin);
+
+            // Notificar asesor asignado
+            if (data.advisor?.phone) {
+              const advisorPhone = normalizePhone(data.advisor.phone);
+              await sendText(advisorPhone, `🔔 *ADVANCE — Documentos de cliente listos*\n\n👤 ${data.nombre || phone} (${phone}) ha enviado todos sus documentos.\n\nEl contrato fue generado automáticamente y enviado al cliente.\n\n✔️ INE  ✔️ Domicilio  ✔️ CSF`);
+            }
+
+          } else {
+            // docsStep >= 4 — ya completo
+            await sendText(phone, `Ya recibimos todos tus documentos. ${data.advisor?.name || 'Tu asesor'} se pondrá en contacto contigo pronto. 🌟`);
+          }
+
+        } else {
+          // El cliente envió texto en vez de un documento
+          const docsPendientes = ['INE', 'Comprobante de Domicilio', 'CSF'];
+          const docActual      = docsPendientes[(docsStep || 1) - 1] || 'el documento';
+          const msgTexto = `📎 Para continuar necesito que envíes *${docActual}* como archivo adjunto o imagen directamente en este chat.\n\n_Envía el archivo y yo lo recibiré automáticamente._`;
+          await push(msgTexto);
+          await sendText(phone, msgTexto);
+        }
         return;
       }
 
@@ -2074,6 +2178,69 @@ _ADVANCE Inversiones_`;
 cron.schedule('0 * * * *', sendClientReminders, { timezone: 'America/Mexico_City' });
 
 // ============================================
+// GENERADOR DE CONTRATO
+// ============================================
+function generateContract(data, phone) {
+  const fecha = new Date().toLocaleDateString('es-MX', {
+    timeZone: 'America/Mexico_City',
+    year: 'numeric', month: 'long', day: 'numeric'
+  });
+
+  const folio = `ADV-${Date.now().toString().slice(-8)}`;
+
+  return `📄 *CONTRATO DE SERVICIO DE ASESORÍA*
+_ADVANCE Inversiones_
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 *Folio:* ${folio}
+📅 *Fecha:* ${fecha}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+👤 *DATOS DEL CLIENTE*
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+• *Nombre:* ${data.nombre || '________________'}
+• *Teléfono:* ${data.telefono_contacto || phone || '________________'}
+• *Correo:* ${data.email || '________________'}
+• *Estado:* ${data.estado || '________________'}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💰 *PERFIL DE INVERSIÓN*
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+• *Objetivo financiero:* ${data.objetivo || '________________'}
+• *Capital disponible:* ${data.capital || '________________'}
+• *Experiencia:* ${data.experiencia || '________________'}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+👨‍💼 *ASESOR ASIGNADO*
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+• *Nombre:* ${data.advisor?.name || '________________'}
+• *Contacto:* ${data.advisor?.phone || '________________'}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📁 *DOCUMENTOS RECIBIDOS*
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✔️ Identificación oficial (INE)
+✔️ Comprobante de domicilio
+✔️ Constancia de Situación Fiscal (CSF)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📝 *TÉRMINOS Y CONDICIONES*
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Al proporcionar sus documentos, el cliente acepta recibir el servicio de asesoría financiera personalizada de ADVANCE Inversiones y autoriza el uso de su información con fines de análisis y seguimiento de perfil de inversión, en cumplimiento con la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP).
+
+Este documento tiene validez como constancia de inicio de relación comercial con ADVANCE Inversiones.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+_ADVANCE Inversiones_ 🌟
+_Construyendo tu futuro financiero_`;
+}
+
+// ============================================
 // SEGUIMIENTO POST-CITA (24h después de la cita)
 // ============================================
 async function sendFollowUps() {
@@ -2098,16 +2265,40 @@ async function sendFollowUps() {
     for (const apt of r.rows) {
       const d = typeof apt.data === 'string' ? JSON.parse(apt.data) : apt.data;
 
-      const msg = `👋 Hola *${d.nombre || apt.client_name || ''}*, esperamos que tu reunión con *${apt.adv_name}* haya sido productiva.
+      // Mensaje de seguimiento post-entrevista
+      const followupMsg = `👋 Hola *${d.nombre || apt.client_name || ''}*, esperamos que tu reunión con *${apt.adv_name}* haya sido muy productiva.
 
-Si tienes alguna duda o deseas agendar una nueva cita, no dudes en escribirnos.
+Como siguiente paso, necesitamos que nos envíes los siguientes documentos para proceder con tu contrato:
+
+📎 *1. INE* — Identificación oficial (ambos lados)
+📎 *2. Comprobante de Domicilio* — No mayor a 3 meses
+📎 *3. CSF* — Constancia de Situación Fiscal (SAT)
+
+Por favor envíalos uno por uno como archivos adjuntos o imágenes directamente en este chat. Empezaremos con tu *INE*.
 
 _ADVANCE Inversiones_ 🌟`;
 
-      const sent = await sendText(apt.phone, msg);
+      const sent = await sendText(apt.phone, followupMsg);
       if (sent) {
         await pool.query('UPDATE appointments SET followup_sent=true WHERE id=$1', [apt.id]);
-        console.log(`✅ Seguimiento enviado a ${d.nombre || apt.phone}`);
+
+        // Activar conversación en etapa de solicitud de documentos
+        await pool.query(
+          `UPDATE conversations
+           SET stage=$1, status='active', data = data || $2::jsonb, updated_at=CURRENT_TIMESTAMP
+           WHERE id = (
+             SELECT id FROM conversations
+             WHERE phone=$3 AND status IN ('active','completed')
+             ORDER BY created_at DESC LIMIT 1
+           )`,
+          [
+            FLOW.SOLICITAR_DOCUMENTOS,
+            JSON.stringify({ docs_step: 1, docs_recibidos: {} }),
+            apt.phone
+          ]
+        );
+
+        console.log(`✅ Solicitud de documentos enviada a ${d.nombre || apt.phone}`);
       }
     }
 
